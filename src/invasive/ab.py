@@ -204,12 +204,15 @@ def _iou(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 def _ap_curve(tp: np.ndarray, conf: np.ndarray, n_gt: int):
     if n_gt == 0:
         return float("nan"), np.array([]), np.array([]), np.array([])
+    if len(tp) == 0:                      # targets exist but nothing was predicted
+        return 0.0, np.array([]), np.array([]), np.array([])
     order = np.argsort(-conf)
     tp = tp[order]; fp = 1 - tp
     ctp, cfp = np.cumsum(tp), np.cumsum(fp)
     rec = ctp / n_gt
     prec = ctp / np.clip(ctp + cfp, 1e-9, None)
-    mrec = np.concatenate([[0], rec, [1]]); mpre = np.concatenate([[1], prec, [0]])
+    # precision is zero beyond the highest recall reached (as Ultralytics does)
+    mrec = np.concatenate([[0], rec, [rec[-1]], [1]]); mpre = np.concatenate([[1], prec, [0], [0]])
     mpre = np.maximum.accumulate(mpre[::-1])[::-1]
     x = np.linspace(0, 1, 101)
     ap = float(np.mean(np.interp(x, mrec, mpre)))  # 101-point, as COCO / Ultralytics
